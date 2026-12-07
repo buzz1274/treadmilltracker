@@ -20,6 +20,7 @@ const props = defineProps<{
 const toast = useToast()
 const runsModel = new RunsModel()
 const runs = ref<IRunData[]>([])
+const selectedYear = ref<number | null>(null)
 
 const endDate: Ref<Moment> = ref(moment())
 const startDate: Ref<Moment> = ref(
@@ -27,6 +28,13 @@ const startDate: Ref<Moment> = ref(
 )
 
 const getRuns = (): void => {
+  if (selectedYear.value === null) {
+    endDate.value = moment()
+    startDate.value = endDate.value
+      .clone()
+      .subtract(11, 'months')
+      .startOf('month')
+  }
   runsModel
     .getRuns(
       'days',
@@ -82,9 +90,11 @@ const changeYear = (year: string): void => {
   const parsedYear = parseInt(year, 10)
 
   if (!isNaN(parsedYear)) {
+    selectedYear.value = parsedYear
     startDate.value = moment().year(parsedYear).startOf('year')
     endDate.value = moment().year(parsedYear).endOf('year')
   } else {
+    selectedYear.value = null
     endDate.value = moment()
     startDate.value = moment(endDate.value)
       .subtract(11, 'months')

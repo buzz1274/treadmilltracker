@@ -1,14 +1,7 @@
 <script setup lang="ts">
 import Chart from 'primevue/chart'
 import Dialog from 'primevue/dialog'
-import {
-  computed,
-  type ComputedRef,
-  type Ref,
-  onMounted,
-  ref,
-  watch,
-} from 'vue'
+import { computed, type ComputedRef, onMounted, ref, watch } from 'vue'
 import RadioButton from 'primevue/radiobutton'
 import RadioButtonGroup from 'primevue/radiobuttongroup'
 import Message from 'primevue/message'
@@ -30,8 +23,7 @@ import BaseDatePicker from '@/components/base/BaseDatePicker.vue'
 import BaseIcon from '@/components/base/BaseIcon.vue'
 import BaseComponentHeader from '@/components/base/BaseComponentHeader.vue'
 
-// @ts-expect-error path of least resistance
-const runsModel: Ref<RunsModel> = ref(new RunsModel())
+const runsModel = new RunsModel()
 const toast = useToast()
 const runs = ref<IDateArray[]>([])
 const store = useStore()
@@ -116,12 +108,17 @@ const filterModelValidationSchema: ObjectSchema<{
 })
 
 const graphFilterVisible = ref<boolean>(false)
+const followsToday = ref(
+  moment(filterModel.value.endDate).isSame(moment(), 'day'),
+)
 const defaultFilterModel: typeof filterModel.value = structuredClone(
   filterModel.value,
 )
 
 const getRuns = (): void => {
-  runsModel.value
+  if (followsToday.value) filterModel.value.endDate = new Date()
+
+  runsModel
     .getRuns(
       filterModel.value.yAxis,
       formatDate(moment(filterModel.value.startDate), 'ISO-8601'),
@@ -135,7 +132,7 @@ const getRuns = (): void => {
       )
 
       const runMap = new Map<string, IRun>(
-        runsModel.value.runs.value.map((r) => [
+        runsModel.runs.value.map((r) => [
           formatDate(r.run_date, filterModel.value.yAxis),
           r,
         ]),
@@ -202,6 +199,7 @@ const filterGraph = (reset = false): void => {
   let data: InferType<typeof filterModelValidationSchema> | null = null
 
   if (reset) {
+    followsToday.value = true
     filterModel.value = structuredClone(defaultFilterModel)
     getRuns()
     graphFilterVisible.value = false
@@ -213,6 +211,10 @@ const filterGraph = (reset = false): void => {
     }
 
     if (!validationError && data) {
+      followsToday.value = moment(filterModel.value.endDate).isSame(
+        moment(),
+        'day',
+      )
       getRuns()
       graphFilterVisible.value = false
     }
